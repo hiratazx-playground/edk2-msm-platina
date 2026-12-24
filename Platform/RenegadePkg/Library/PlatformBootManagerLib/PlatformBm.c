@@ -522,15 +522,18 @@ VOID EFIAPI PlatformBootManagerBeforeConsole(VOID)
   /*CHAR16 *devicepathtxt;*/
   // EfiBootManagerUpdateConsoleVariable(ConIn,
   //  (EFI_DEVICE_PATH_PROTOCOL*)&gQcomKeypadDeviceGuid, NULL);
-  gBS->LocateHandleBuffer(
-      ByProtocol, &gEfiSimpleTextInputExProtocolGuid, NULL, &NoHandles,
-      &handles);
-  devicehandle = DevicePathFromHandle(handles[1]);
-  EfiBootManagerUpdateConsoleVariable(
-      ConIn, devicehandle, NULL); /*
-            devicepathtxt = ConvertDevicePathToText(devicehandle,TRUE,TRUE);
-            DEBUG((DEBUG_ERROR,"There are %s handles\n",devicepathtxt));
-            ASSERT(0);*/
+  if (!EFI_ERROR(gBS->LocateHandleBuffer(
+          ByProtocol, &gEfiSimpleTextInputExProtocolGuid, NULL, &NoHandles,
+          &handles))) {
+    UINTN KeyIdx;
+    for (KeyIdx = 0; KeyIdx < NoHandles; KeyIdx++) {
+      devicehandle = DevicePathFromHandle(handles[KeyIdx]);
+      if (devicehandle != NULL) {
+        EfiBootManagerUpdateConsoleVariable(ConIn, devicehandle, NULL);
+      }
+    }
+    FreePool(handles);
+  }
 
   //
   // Add the hardcoded serial console device path to ConIn, ConOut, ErrOut.
